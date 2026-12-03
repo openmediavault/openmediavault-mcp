@@ -1,0 +1,45 @@
+version: "1.0"
+type: component
+data:
+  name: omv-services-mcp-token-datatable-page
+  type: datatablePage
+  config:
+    autoReload: false
+    stateId: 2f0f3a52-7c47-4a43-a5c0-0b6d51a7f1d6
+    sorters:
+      - dir: asc
+        prop: name
+    store:
+      proxy:
+        service: Mcp
+        get:
+          method: getTokenList
+    rowEnumFmt: "{{ name }}"
+    columns:
+      - name: _("Name")
+        prop: name
+        flexGrow: 1
+        sortable: true
+      - name: _("Read-only")
+        prop: readonly
+        flexGrow: 1
+        sortable: true
+        cellTemplateName: checkIcon
+      - name: _("Created")
+        prop: created
+        flexGrow: 1
+        sortable: true
+        cellTemplateName: localeDateTime
+    actions:
+      - template: create
+        execute:
+          type: url
+          url: "/services/mcp/tokens/create"
+      - template: delete
+        execute:
+          type: request
+          request:
+            service: Mcp
+            method: deleteToken
+            params:
+              uuid: "{{ uuid }}"

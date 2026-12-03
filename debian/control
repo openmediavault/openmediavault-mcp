@@ -1,0 +1,18 @@
+Source: openmediavault-mcp
+Section: net
+XB-Plugin-Section: services
+XB-Plugin-Architecture: amd64, arm64, armhf
+Priority: optional
+Maintainer: Volker Theile <volker.theile@openmediavault.org>
+Build-Depends: debhelper (>= 12), gettext, golang-go (>= 2:1.25~)
+Standards-Version: 3.9.6
+Homepage: https://www.openmediavault.org
+
+Package: openmediavault-mcp
+Architecture: any
+Depends: ${misc:Depends}, openmediavault (>= 8.8.1)
+Priority: optional
+Description: openmediavault MCP server plugin
+ Exposes the Model Context Protocol (MCP) over HTTP so that administrators
+ can manage the system with MCP clients such as Claude Code or VS Code.
+ Access is granted by bearer tokens that are managed in the web interface.
