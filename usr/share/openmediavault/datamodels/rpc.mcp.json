@@ -1,0 +1,67 @@
+[
+	{
+		"type": "rpc",
+		"id": "rpc.mcp.setsettings",
+		"params": {
+			"type": "object",
+			"properties": {
+				"enable": {
+					"type": "boolean",
+					"required": true
+				}
+			}
+		}
+	},
+	{
+		"type": "rpc",
+		"id": "rpc.mcp.settoken",
+		"params": {
+			"type": "object",
+			"properties": {
+				"name": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 64,
+					"required": true
+				},
+				"readonly": {
+					"type": "boolean",
+					"required": true
+				},
+				"token": {
+					"type": "string",
+					"pattern": "^omvmcp_[A-Za-z0-9_-]{43}$",
+					"required": true
+				}
+			}
+		}
+	},
+	{
+		"type": "rpc",
+		"id": "rpc.mcp.verifytoken",
+		"params": {
+			"type": "object",
+			"properties": {
+				"token": {
+					"type": "string",
+					"pattern": "^omvmcp_[A-Za-z0-9_-]{43}$",
+					"required": true
+				}
+			}
+		}
+	},
+	{
+		"type": "rpc",
+		"id": "rpc.mcp.getdatamodel",
+		"params": {
+			"type": "object",
+			"properties": {
+				"id": {
+					"type": "string",
+					"pattern": "^conf\\.[a-z0-9._-]+$",
+					"required": true
+				}
+			}
+		}
+	}
+]

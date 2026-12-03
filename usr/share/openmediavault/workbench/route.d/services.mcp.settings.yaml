@@ -1,0 +1,8 @@
+version: "1.0"
+type: route
+data:
+  url: "/services/mcp/settings"
+  title: _("Settings")
+  editing: true
+  notificationTitle: _("Updated MCP settings.")
+  component: omv-services-mcp-settings-form-page

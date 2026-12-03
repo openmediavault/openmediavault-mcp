@@ -1,0 +1,6 @@
+openmediavault-mcp (8.0.0-1) stable; urgency=medium
+
+  * Initial release. MCP (Model Context Protocol) server for openmediavault
+    administrators, authenticated by bearer tokens.
+
+ -- Volker Theile <volker.theile@openmediavault.org>  Thu, 03 Dec 2026 10:00:00 +0100

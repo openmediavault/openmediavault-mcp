@@ -1,0 +1,44 @@
+version: "1.0"
+type: component
+data:
+  name: omv-services-mcp-token-form-page
+  type: formPage
+  config:
+    request:
+      service: Mcp
+      get:
+        method: generateToken
+      post:
+        method: setToken
+    fields:
+      - type: textInput
+        name: name
+        label: _("Name")
+        hint: _("A name to identify the token, e.g. the client that uses it.")
+        value: ""
+        autofocus: true
+        validators:
+          required: true
+          maxLength: 64
+      - type: checkbox
+        name: readonly
+        label: _("Read-only")
+        hint: _("Allow only tools that do not change anything.")
+        value: true
+      - type: passwordInput
+        name: token
+        label: _("Token")
+        hint: _("Make sure to copy the token now. For security reasons, it is stored in hashed form only and cannot be displayed again.")
+        autocomplete: new-password
+        hasCopyToClipboardButton: true
+        disabled: true
+        value: ""
+    buttons:
+      - template: submit
+        execute:
+          type: url
+          url: "/services/mcp/tokens"
+      - template: cancel
+        execute:
+          type: url
+          url: "/services/mcp/tokens"

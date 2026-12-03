@@ -1,0 +1,41 @@
+#!/usr/bin/make -f
+
+# Present when the plugin lives in openmediavault/deb/, otherwise skipped.
+-include ../openmediavault.mk
+# Without this rule the catch-all rule below would try to build the file.
+../openmediavault.mk: ;
+
+DEB_HOST_ARCH ?= $(shell dpkg-architecture -qDEB_HOST_ARCH)
+GOARCH_amd64 := amd64
+GOARCH_arm64 := arm64
+GOARCH_armhf := arm
+
+export GOARCH := $(GOARCH_$(DEB_HOST_ARCH))
+ifeq ($(GOARCH),)
+$(error Unsupported architecture $(DEB_HOST_ARCH))
+endif
+ifeq ($(DEB_HOST_ARCH),armhf)
+export GOARM := 7
+endif
+
+%:
+	dh $@
+
+override_dh_auto_clean:
+	$(MAKE) -C mcpd clean
+
+override_dh_auto_build:
+	$(MAKE) -C mcpd build
+
+# The tests run natively, also when cross building.
+override_dh_auto_test:
+	env -u GOARCH -u GOARM $(MAKE) -C mcpd test
+
+override_dh_auto_install:
+	install -D -m 0755 mcpd/build/omv-mcpd debian/openmediavault-mcp/usr/sbin/omv-mcpd
+
+# The binary is static and stripped by the linker, and a cross build has no matching binutils.
+override_dh_strip override_dh_dwz override_dh_makeshlibs override_dh_shlibdeps:
+
+override_dh_installsystemd:
+	dh_installsystemd -r --no-start --no-enable --name=openmediavault-mcpd

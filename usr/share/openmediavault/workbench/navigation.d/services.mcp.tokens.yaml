@@ -1,0 +1,8 @@
+version: "1.0"
+type: navigation-item
+data:
+  path: "services.mcp.tokens"
+  position: 20
+  text: _("Tokens")
+  icon: "mdi:key"
+  url: "/services/mcp/tokens"

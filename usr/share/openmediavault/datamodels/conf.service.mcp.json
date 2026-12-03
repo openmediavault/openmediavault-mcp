@@ -1,0 +1,48 @@
+{
+	"type": "config",
+	"id": "conf.service.mcp",
+	"title": "MCP",
+	"queryinfo": {
+		"xpath": ".//services/mcp",
+		"iterable": false
+	},
+	"properties": {
+		"enable": {
+			"type": "boolean",
+			"default": false
+		},
+		"tokens": {
+			"type": "object",
+			"properties": {
+				"item": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"uuid": {
+								"type": "string",
+								"format": "uuidv4"
+							},
+							"name": {
+								"type": "string",
+								"minLength": 1,
+								"maxLength": 64
+							},
+							"hash": {
+								"type": "string"
+							},
+							"readonly": {
+								"type": "boolean",
+								"default": true
+							},
+							"created": {
+								"type": "integer",
+								"default": 0
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+}

@@ -1,0 +1,265 @@
+package tools
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"regexp"
+	"strings"
+	"testing"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+)
+
+type rpcCall struct {
+	Service, Method string
+	Params          any
+}
+
+// fakeRPC records the calls and answers with canned JSON.
+type fakeRPC struct {
+	calls   []rpcCall
+	replies map[string]string // "Service.method" -> JSON
+}
+
+func (f *fakeRPC) Call(_ context.Context, service, method string, params, out any) error {
+	f.calls = append(f.calls, rpcCall{service, method, params})
+	reply, ok := f.replies[service+"."+method]
+	if !ok {
+		reply = "null"
+	}
+	return json.Unmarshal([]byte(reply), out)
+}
+
+func find(t *testing.T, name string) Tool {
+	for _, tool := range Catalogue() {
+		if tool.Name == name {
+			return tool
+		}
+	}
+	t.Fatalf("no tool %s", name)
+	return Tool{}
+}
+
+func TestReadOnlyToolsOnlyRead(t *testing.T) {
+	readMethod := regexp.MustCompile(`^(get|enumerate|is)`)
+	seen := map[string]bool{}
+	for _, tool := range Catalogue() {
+		if seen[tool.Name] {
+			t.Errorf("duplicate tool %s", tool.Name)
+		}
+		seen[tool.Name] = true
+		if !tool.ReadOnly {
+			continue
+		}
+		fake := &fakeRPC{}
+		_, _ = tool.run(RPC{ctx: context.Background(), caller: fake}, json.RawMessage(`{}`))
+		for _, c := range fake.calls {
+			if !readMethod.MatchString(c.Method) {
+				t.Errorf("read-only tool %s calls %s.%s", tool.Name, c.Service, c.Method)
+			}
+		}
+	}
+}
+
+func TestReadOnlyServerHasNoWriteTool(t *testing.T) {
+	r := NewRegistry(&fakeRPC{}, Catalogue()...)
+	if r.Server(true) == nil || r.Server(false) == nil {
+		t.Fatal("no server")
+	}
+	if find(t, "reboot").ReadOnly || !find(t, "list_disks").ReadOnly {
+		t.Fatal("wrong read-only flag")
+	}
+}
+
+func request(arguments string) *mcp.CallToolRequest {
+	return &mcp.CallToolRequest{Params: &mcp.CallToolParamsRaw{Arguments: json.RawMessage(arguments)}}
+}
+
+func TestValidation(t *testing.T) {
+	r := NewRegistry(&fakeRPC{}, Catalogue()...)
+	ctx := context.Background()
+	for _, args := range []string{`{"id":1}`, `{"id":"syslog","evil":1}`, `{"id":"syslog","limit":5000}`} {
+		if _, err := r.call(ctx, find(t, "get_log"), json.RawMessage(args), request(args)); err == nil {
+			t.Errorf("invalid arguments %s accepted", args)
+		}
+	}
+	args := `{"id":"syslog"}`
+	if _, err := r.call(ctx, find(t, "get_log"), json.RawMessage(args), request(args)); err != nil {
+		t.Errorf("valid arguments rejected: %v", err)
+	}
+}
+
+func TestChoose(t *testing.T) {
+	r := NewRegistry(&fakeRPC{}, Catalogue()...)
+	ctx := context.Background()
+
+	// No log chosen: the handler asks.
+	_, err := r.call(ctx, find(t, "get_log"), json.RawMessage(`{}`), request(`{}`))
+	var ask *choice
+	if !errors.As(err, &ask) || ask.argument != "id" || !strings.Contains(err.Error(), "dmesg") {
+		t.Fatalf("expected a choice for id, got %v", err)
+	}
+
+	// The answer of the user is added to the arguments.
+	req := request(`{}`)
+	req.Params.InputResponses = mcp.InputResponseMap{
+		answerKey: &mcp.ElicitResult{Action: "accept", Content: map[string]any{"id": "dmesg"}},
+	}
+	if _, err := r.call(ctx, find(t, "get_log"), json.RawMessage(`{}`), req); err != nil {
+		t.Fatalf("answered call failed: %v", err)
+	}
+
+	// The user declined.
+	req.Params.InputResponses = mcp.InputResponseMap{answerKey: &mcp.ElicitResult{Action: "decline"}}
+	if _, err := r.call(ctx, find(t, "get_log"), json.RawMessage(`{}`), req); err == nil {
+		t.Fatal("declined choice accepted")
+	}
+}
+
+func TestRedact(t *testing.T) {
+	b, err := Redact(map[string]any{
+		"a":                      []any{map[string]any{"password": "x", "name": "n", "empty": ""}},
+		"secret":                 "s",
+		"passwordauthentication": true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(b)
+	if strings.Contains(s, `"x"`) || strings.Contains(s, `"s"`) || !strings.Contains(s, `"n"`) || !strings.Contains(s, `"passwordauthentication":true`) {
+		t.Fatalf("unexpected %s", s)
+	}
+}
+
+func TestCreateForcesNewUUID(t *testing.T) {
+	fake := &fakeRPC{replies: map[string]string{
+		"ShareMgmt.getCandidates": `[{"uuid":"mnt-1","description":"sda1"}]`,
+		"Mcp.getPendingChanges":   `["sharedfolder"]`,
+	}}
+	rpc := RPC{ctx: context.Background(), caller: fake}
+	tool := find(t, "create_shared_folder")
+
+	result, err := tool.run(rpc, json.RawMessage(`{"name":"data","filesystem":"sda1","options":{"uuid":"evil","comment":"from options"}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	set := fake.calls[1].Params.(map[string]any)
+	if set["uuid"] != newUUID || set["comment"] != "from options" || set["mntentref"] != "mnt-1" ||
+		set["reldirpath"] != "data/" || set["mode"] != "775" {
+		t.Fatalf("unexpected set params %v", set)
+	}
+	if result.(map[string]any)["pending_changes"] == nil {
+		t.Fatal("no pending changes in result")
+	}
+	if _, err := tool.run(rpc, json.RawMessage(`{"name":"d","filesystem":"nope"}`)); err == nil {
+		t.Fatal("unknown filesystem accepted")
+	}
+}
+
+func TestHead(t *testing.T) {
+	if got := head("a\nb\nc", 2); got != "a\nb\n[1 more lines omitted]" {
+		t.Errorf("unexpected %q", got)
+	}
+	if got := head("a\nb", 2); got != "a\nb" {
+		t.Errorf("unexpected %q", got)
+	}
+}
+
+func run(t *testing.T, fake *fakeRPC, tool, args string) error {
+	t.Helper()
+	_, err := find(t, tool).run(RPC{ctx: context.Background(), caller: fake}, json.RawMessage(args))
+	return err
+}
+
+func lastParams(t *testing.T, fake *fakeRPC, method string) string {
+	t.Helper()
+	for i := len(fake.calls) - 1; i >= 0; i-- {
+		if fake.calls[i].Method == method {
+			b, _ := json.Marshal(fake.calls[i].Params)
+			return string(b)
+		}
+	}
+	t.Fatalf("%s not called", method)
+	return ""
+}
+
+func TestGroupMembership(t *testing.T) {
+	fake := &fakeRPC{replies: map[string]string{"UserMgmt.getGroup": `{"name":"g","gid":1001,"comment":"c","members":["a","b"]}`}}
+	if err := run(t, fake, "add_user_to_group", `{"group":"g","user":"c"}`); err != nil {
+		t.Fatal(err)
+	}
+	if got := lastParams(t, fake, "setGroup"); !strings.Contains(got, `"members":["a","b","c"]`) || !strings.Contains(got, `"gid":1001`) {
+		t.Errorf("unexpected %s", got)
+	}
+	if err := run(t, fake, "remove_user_from_group", `{"group":"g","user":"a"}`); err != nil {
+		t.Fatal(err)
+	}
+	if got := lastParams(t, fake, "setGroup"); !strings.Contains(got, `"members":["b"]`) {
+		t.Errorf("unexpected %s", got)
+	}
+}
+
+func TestSetPrivilegeKeepsOthers(t *testing.T) {
+	fake := &fakeRPC{replies: map[string]string{
+		"ShareMgmt.getList": `{"data":[{"uuid":"u1","name":"data"}]}`,
+		"ShareMgmt.getPrivileges": `[{"type":"user","name":"a","perms":7},{"type":"user","name":"b","perms":null},` +
+			`{"type":"group","name":"g","perms":5}]`,
+	}}
+	if err := run(t, fake, "set_shared_folder_privilege", `{"folder":"data","type":"group","name":"g","perms":0}`); err != nil {
+		t.Fatal(err)
+	}
+	want := `"privileges":[{"name":"g","perms":0,"type":"group"},{"name":"a","perms":7,"type":"user"}]`
+	if got := lastParams(t, fake, "setPrivileges"); !strings.Contains(got, want) {
+		t.Errorf("got %s, want %s", got, want)
+	}
+}
+
+func TestUpdateKeepsFields(t *testing.T) {
+	fake := &fakeRPC{replies: map[string]string{"SMB.getSettings": `{"enable":false,"workgroup":"WG"}`}}
+	if err := run(t, fake, "set_service_enabled", `{"name":"samba","enabled":true}`); err != nil {
+		t.Fatal(err)
+	}
+	if got := lastParams(t, fake, "setSettings"); got != `{"enable":true,"workgroup":"WG"}` {
+		t.Errorf("unexpected %s", got)
+	}
+	if err := run(t, fake, "set_service_enabled", `{"name":"mcp","enabled":false}`); err == nil {
+		t.Error("unknown service accepted")
+	}
+}
+
+func TestJobName(t *testing.T) {
+	fake := &fakeRPC{}
+	for _, job := range []string{"/etc/passwd", "/tmp/bgstatus/../../etc/shadow", "/tmp/bgstatusAb1/x"} {
+		if err := run(t, fake, "get_job_output", `{"job":"`+job+`"}`); err == nil {
+			t.Errorf("job %s accepted", job)
+		}
+	}
+	if err := run(t, fake, "get_job_output", `{"job":"/tmp/bgstatusAb12Cd"}`); err != nil {
+		t.Error(err)
+	}
+}
+
+func TestScheduledTask(t *testing.T) {
+	fake := &fakeRPC{replies: map[string]string{
+		"Cron.get": `{"uuid":"u1","minute":"29","hour":"11","month":"*","dayofmonth":"*","dayofweek":"*","command":"x"}`,
+	}}
+	if err := run(t, fake, "update_scheduled_task", `{"uuid":"u1","options":{"hour":"1,2","enable":false}}`); err != nil {
+		t.Fatal(err)
+	}
+	got := lastParams(t, fake, "set")
+	for _, want := range []string{`"hour":["1","2"]`, `"minute":["29"]`, `"enable":false`} {
+		if !strings.Contains(got, want) {
+			t.Errorf("%s missing in %s", want, got)
+		}
+	}
+	if err := run(t, fake, "create_scheduled_task", `{"command":"c","username":"root","execution":"exactly","minute":"30","hour":"3","options":{"dayofweek":"1"}}`); err != nil {
+		t.Fatal(err)
+	}
+	got = lastParams(t, fake, "set")
+	for _, want := range []string{`"minute":["30"]`, `"hour":["3"]`, `"dayofweek":["1"]`, newUUID} {
+		if !strings.Contains(got, want) {
+			t.Errorf("%s missing in %s", want, got)
+		}
+	}
+}

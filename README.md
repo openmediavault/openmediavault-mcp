@@ -1,69 +1,65 @@
-This is the prototype of an MCP server for openmediavault. It was created
-during SUSE HackWeek 25.
+# openmediavault-mcp
+
+An [openmediavault](https://www.openmediavault.org) 8 plugin that exposes an
+[MCP](https://modelcontextprotocol.io) server, so administrators can manage their NAS
+from MCP clients such as Claude Code, Claude Desktop, VS Code, Cursor or Open WebUI.
 
 ![sysinfo](./docs/assets/sysinfo.png)
 ![filesystems](./docs/assets/filesystems.png)
 ![sharedfolders](./docs/assets/sharedfolders.png)
 
-It is intended to be the basis for a plugin for openmediavault to give users
-the ability to administer their system from any chat client, such as Claude Desktop.
+## Usage
 
-The plan is that only the MCP server runs on the openmediavault system and can be
-docked to any tool that supports MCP. The connection is then established via URL:
+1. Install the plugin and enable it in *Services → MCP → Settings*.
+2. Create a token in *Services → MCP → Tokens*. Copy it, it is shown only once.
+   Use a **read-only** token for clients that must not change anything.
+3. Configure your client, e.g. for Claude Code:
 
+   ```sh
+   claude mcp add --transport http omv https://<host>/mcp --header "Authorization: Bearer <token>"
+   ```
+
+   For [OpenCode](https://opencode.ai/docs/mcp-servers), add the server to `opencode.json`
+   (project) or `~/.config/opencode/opencode.json` (global) and provide the token via the
+   environment variable `OMV_MCP_TOKEN`. OAuth must be disabled, because the server only
+   accepts bearer tokens:
+
+   ```jsonc
+   {
+     "$schema": "https://opencode.ai/config.json",
+     "mcp": {
+       "servers": {
+         "omv": {
+           "type": "remote",
+           "url": "https://<host>/mcp",
+           "oauth": false,
+           "headers": { "Authorization": "Bearer {env:OMV_MCP_TOKEN}" }
+         }
+       }
+     }
+   }
+   ```
+
+   Check the connection with `opencode mcp list`.
+
+The endpoint is `/mcp` on the port of the web interface. Use HTTPS, the token is sent with
+every request.
+
+Writing tools only **stage** configuration changes. They take effect when the client calls
+`apply_pending_changes`, which clients should ask you to confirm.
+
+## Development
+
+```sh
+make -C mcpd fix test                    # format and test, needs Go >= 1.25
+dpkg-buildpackage -us -uc -b             # amd64 package
+dpkg-buildpackage -us -uc -b -a arm64 -d # cross build (also armhf)
 ```
-http(s)://<FQDN>:8511/mcp
-```
 
-# ToDo
+The repository mirrors the target filesystem like all openmediavault plugins; the Go daemon
+lives in `mcpd/`. See [AGENTS.md](AGENTS.md) and [docs/](docs/): `design.md` (architecture and
+decisions), `tools.md` (how to add a tool), `security.md` (threat model).
 
-- Convert to an openmediavault plugin
-- Authentication
-- More tools for system administration
-- Better error handling
-- Tests
-- Documentation
-- etc.
+## History
 
-# The self-hosted LLM stack
-
-This software stack consists of ollama + open-webui + mcpo + openmediavault MCP server.
-With the appropriate model, you will have a chat experience similar to ChatGPT.
-
-You will reach the following services after starting the stack:
-
-```
-ollama: http://127.0.0.1:11434
-open-webui: http://127.0.0.1:3000
-mcpo: http://127.0.0.1:8000
-openmediavault MCP server: http://127.0.0.1:8511
-```
-
-# Start the stack
-
-```bash
-make docker
-```
-
-# Install model
-
-Download and install a model, e.g. `ministral-3:3b` in the admin settings
-page of the `open-webui` at http://127.0.0.1:3000/admin/settings/models.
-
-You can find a list of models at https://ollama.com/search.
-
-# Add MCP server to open-webui as external tool.
-
-Go to http://127.0.0.1:3000/admin/settings/tools and add a new tool.
-Use the following settings:
-
-```
-Type: OpenAPI
-URL: http://mcpo:8000
-OpenAPI Spec: openapi.json
-Auth: None
-ID: omv-mcp
-Name: omv-mcp
-Description: openmediavault MCP server
-Visibility: Public
-```
+This started as a Python/FastMCP prototype created during SUSE HackWeek 25 (see git history).
