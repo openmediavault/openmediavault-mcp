@@ -4,13 +4,49 @@ An [openmediavault](https://www.openmediavault.org) 8 plugin that exposes an
 [MCP](https://modelcontextprotocol.io) server, so administrators can manage their NAS
 from MCP clients such as Claude Code, Claude Desktop, VS Code, Cursor or Open WebUI.
 
-![sysinfo](./docs/assets/sysinfo.png)
-![filesystems](./docs/assets/filesystems.png)
-![sharedfolders](./docs/assets/sharedfolders.png)
+## Features
+
+| Area | Read | Change |
+|------|------|--------|
+| System | information, processes, services, logs, plugins, background jobs | reboot, shutdown, standby |
+| Updates | available updates | update the package index, install updates |
+| Storage | disks, S.M.A.R.T., filesystems, snapshots | – |
+| Shared folders | folders, privileges | create folders, set privileges |
+| SMB and NFS | shares, status | create, update and delete shares |
+| Services | SSH status | enable or disable SMB, NFS, SSH and rsyncd |
+| Users and groups | users, groups | delete users, create and delete groups, change members |
+| Scheduled tasks and rsync | tasks, rsync jobs | create, update, delete and run tasks |
+| Network | interfaces | – |
+
+Creating users and setting passwords is deliberately not possible: secrets are never passed
+through the model. See [docs/tools.md](docs/tools.md) for all tools.
+
+## Screenshots
+
+Ask about the system information:
+
+![System information of the NAS, asked in Open WebUI](./docs/assets/sysinfo.png)
+
+List the filesystems:
+
+![List of filesystems, asked in Open WebUI](./docs/assets/filesystems.png)
+
+List the shared folders:
+
+![List of shared folders, asked in Open WebUI](./docs/assets/sharedfolders.png)
+
+## Installation
+
+The plugin requires openmediavault 8.9.5 or later on amd64, arm64 or armhf. Build the
+package (see [Development](#development)), copy it to your NAS and install it as root:
+
+```sh
+apt-get install ./openmediavault-mcp_<version>_<arch>.deb
+```
 
 ## Usage
 
-1. Install the plugin and enable it in *Services → MCP → Settings*.
+1. Enable the plugin in *Services → MCP → Settings* and apply the configuration changes.
 2. Create a token in *Services → MCP → Tokens*. Copy it, it is shown only once.
    Use a **read-only** token for clients that must not change anything.
 3. Configure your client, e.g. for Claude Code:
@@ -60,6 +96,6 @@ The repository mirrors the target filesystem like all openmediavault plugins; th
 lives in `mcpd/`. See [AGENTS.md](AGENTS.md) and [docs/](docs/): `design.md` (architecture and
 decisions), `tools.md` (how to add a tool), `security.md` (threat model).
 
-## History
+## SUSE Hack Week
 
-This started as a Python/FastMCP prototype created during SUSE HackWeek 25 (see git history).
+This project was created as part of SUSE Hack Week 25 and 26.

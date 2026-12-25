@@ -10,7 +10,7 @@ Homepage: https://www.openmediavault.org
 
 Package: openmediavault-mcp
 Architecture: any
-Depends: ${misc:Depends}, openmediavault (>= 8.8.1)
+Depends: ${misc:Depends}, openmediavault (>= 8.9.5)
 Priority: optional
 Description: openmediavault MCP server plugin
  Exposes the Model Context Protocol (MCP) over HTTP so that administrators
