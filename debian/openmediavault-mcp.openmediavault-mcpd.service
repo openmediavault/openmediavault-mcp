@@ -1,0 +1,30 @@
+[Unit]
+Description=openmediavault MCP server
+After=network.target openmediavault-engined.service
+Wants=openmediavault-engined.service
+
+[Service]
+Type=simple
+ExecStart=/usr/sbin/omv-mcpd -listen 127.0.0.1:8511
+Restart=on-failure
+RestartSec=5
+DynamicUser=yes
+SupplementaryGroups=openmediavault-engined
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+SystemCallFilter=@system-service
+MemoryDenyWriteExecute=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+LockPersonality=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,34 @@
+{
+	"type": "config",
+	"id": "conf.service.mcp.token",
+	"title": "MCP access token",
+	"queryinfo": {
+		"xpath": ".//services/mcp/tokens/item",
+		"iterable": true,
+		"idproperty": "uuid"
+	},
+	"properties": {
+		"uuid": {
+			"type": "string",
+			"format": "uuidv4"
+		},
+		"name": {
+			"type": "string",
+			"minLength": 1,
+			"maxLength": 64,
+			"default": ""
+		},
+		"hash": {
+			"type": "string",
+			"default": ""
+		},
+		"readonly": {
+			"type": "boolean",
+			"default": true
+		},
+		"created": {
+			"type": "integer",
+			"default": 0
+		}
+	}
+}

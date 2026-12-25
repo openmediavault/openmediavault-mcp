@@ -1,0 +1,8 @@
+version: "1.0"
+type: route
+data:
+  url: "/services/mcp/tokens/create"
+  title: _("Create")
+  editing: true
+  notificationTitle: _("Created MCP token.")
+  component: omv-services-mcp-token-form-page

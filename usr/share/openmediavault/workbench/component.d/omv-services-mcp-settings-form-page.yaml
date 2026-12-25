@@ -1,0 +1,28 @@
+version: "1.0"
+type: component
+data:
+  name: omv-services-mcp-settings-form-page
+  type: formPage
+  config:
+    request:
+      service: Mcp
+      get:
+        method: get
+      post:
+        method: set
+    hints:
+      - type: info
+        text: _("The MCP endpoint is provided by the web interface at <em>/mcp</em> and requires authentication via bearer tokens. Since the token is transmitted with every request, it is strongly recommended to enable HTTPS in the web interface settings.")
+        dismissible: true
+        stateId: a912f834-eefd-11f1-a45b-525400e76c7a
+    fields:
+      - type: checkbox
+        name: enable
+        label: _("Enabled")
+        value: false
+    buttons:
+      - template: submit
+      - template: cancel
+        execute:
+          type: url
+          url: "/services/mcp"
