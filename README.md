@@ -27,6 +27,10 @@ Ask about the system information:
 
 ![System information of the NAS, asked in Open WebUI](./docs/assets/sysinfo.png)
 
+List the disks:
+
+![List of disks, asked in Open WebUI](./docs/assets/disks.png)
+
 List the filesystems:
 
 ![List of filesystems, asked in Open WebUI](./docs/assets/filesystems.png)
