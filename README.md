@@ -61,7 +61,8 @@ apt-get install ./openmediavault-mcp_<version>_<arch>.deb
 
    For [OpenCode](https://opencode.ai/docs/mcp-servers), add the server to `opencode.json`
    (project) or `~/.config/opencode/opencode.json` (global) and provide the token via the
-   environment variable `OMV_MCP_TOKEN`. OAuth must be disabled, because the server only
+   environment variable `OMV_MCP_TOKEN`. The syntax is for **OpenCode v2**, which expects
+   server names under `mcp.servers`. OAuth must be disabled, because the server only
    accepts bearer tokens:
 
    ```jsonc
