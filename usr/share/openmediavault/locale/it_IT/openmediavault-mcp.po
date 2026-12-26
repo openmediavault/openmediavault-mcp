@@ -4,8 +4,8 @@
 # FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
 # 
 # Translators:
-# Giovanni Scafora <scafora.giovanni@gmail.com>, 2026
 # Roberto Bellingeri <bellingeri@netguru.it>, 2026
+# Giovanni Scafora <scafora.giovanni@gmail.com>, 2026
 # 
 #, fuzzy
 msgid ""
@@ -14,7 +14,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-26 11:39+0100\n"
 "PO-Revision-Date: 2026-12-26 10:40+0000\n"
-"Last-Translator: Roberto Bellingeri <bellingeri@netguru.it>, 2026\n"
+"Last-Translator: Giovanni Scafora <scafora.giovanni@gmail.com>, 2026\n"
 "Language-Team: Italian (https://app.transifex.com/openmediavault/teams/14254/it/)\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -24,9 +24,10 @@ msgstr ""
 
 msgid "A name to identify the token, e.g. the client that uses it."
 msgstr ""
+"Un nome per identificare il token, ad esempio il client che lo utilizza."
 
 msgid "Allow only tools that do not change anything."
-msgstr ""
+msgstr "Consenti solo strumenti che non apportano modifiche."
 
 msgid "Create"
 msgstr "Crea"
@@ -35,18 +36,20 @@ msgid "Created"
 msgstr "Creato"
 
 msgid "Created MCP token."
-msgstr ""
+msgstr "Token MCP creato."
 
 msgid "Enabled"
 msgstr "Abilitato"
 
 msgid "MCP"
-msgstr ""
+msgstr "MCP"
 
 msgid ""
 "Make sure to copy the token now. For security reasons, it is stored in "
 "hashed form only and cannot be displayed again."
 msgstr ""
+"Assicurati di copiare il token adesso. Per motivi di sicurezza, viene "
+"memorizzato solo in forma di hash e non può essere visualizzato nuovamente."
 
 msgid "Name"
 msgstr "Nome"
@@ -63,12 +66,16 @@ msgid ""
 "with every request, it is strongly recommended to enable HTTPS in the web "
 "interface settings."
 msgstr ""
+"L'endpoint MCP è fornito dall'interfaccia web all'indirizzo <em>/mcp</em> e "
+"richiede l'autenticazione tramite token bearer. Poiché il token viene "
+"trasmesso con ogni richiesta, si consiglia vivamente di abilitare HTTPS "
+"nelle impostazioni dell'interfaccia web."
 
 msgid "Token"
-msgstr ""
+msgstr "Token"
 
 msgid "Tokens"
-msgstr ""
+msgstr "Token"
 
 msgid "Updated MCP settings."
-msgstr ""
+msgstr "Impostazioni MCP aggiornate."
