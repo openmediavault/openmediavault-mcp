@@ -1,0 +1,82 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the openmediavault-mcp package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+# 
+# Translators:
+# Volker Theile <votdev@gmx.de>, 2026
+# 
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: openmediavault-mcp\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-26 11:39+0100\n"
+"PO-Revision-Date: 2026-12-26 10:40+0000\n"
+"Last-Translator: Volker Theile <votdev@gmx.de>, 2026\n"
+"Language-Team: German (https://app.transifex.com/openmediavault/teams/14254/de/)\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: de\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "A name to identify the token, e.g. the client that uses it."
+msgstr ""
+"Ein Name zur Identifizierung des Tokens, z. B. des Clients, der es "
+"verwendet."
+
+msgid "Allow only tools that do not change anything."
+msgstr "Lass nur Tools zu, die nichts verändern."
+
+msgid "Create"
+msgstr "Erstellen"
+
+msgid "Created"
+msgstr "Erstellt"
+
+msgid "Created MCP token."
+msgstr "Ein MCP-Token wurde erstellt."
+
+msgid "Enabled"
+msgstr "Aktiviert"
+
+msgid "MCP"
+msgstr "MCP"
+
+msgid ""
+"Make sure to copy the token now. For security reasons, it is stored in "
+"hashed form only and cannot be displayed again."
+msgstr ""
+"Kopieren Sie das Token jetzt unbedingt. Aus Sicherheitsgründen wird es "
+"ausschließlich in gehashter Form gespeichert und kann nicht erneut angezeigt"
+" werden."
+
+msgid "Name"
+msgstr "Name"
+
+msgid "Read-only"
+msgstr "Nur lesen"
+
+msgid "Settings"
+msgstr "Einstellungen"
+
+msgid ""
+"The MCP endpoint is provided by the web interface at <em>/mcp</em> and "
+"requires authentication via bearer tokens. Since the token is transmitted "
+"with every request, it is strongly recommended to enable HTTPS in the web "
+"interface settings."
+msgstr ""
+"Der MCP-Endpunkt wird über die Weboberfläche unter <em>/mcp</em> "
+"bereitgestellt und erfordert eine Authentifizierung mittels Bearer-Token. Da"
+" das Token bei jeder Anfrage übertragen wird, wird dringend empfohlen, HTTPS"
+" in den Einstellungen der Weboberfläche zu aktivieren."
+
+msgid "Token"
+msgstr "Token"
+
+msgid "Tokens"
+msgstr "Tokens"
+
+msgid "Updated MCP settings."
+msgstr "MCP-Einstellungen wurden aktualisiert."
