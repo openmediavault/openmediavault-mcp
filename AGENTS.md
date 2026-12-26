@@ -22,4 +22,5 @@ Go code lives in `mcpd/` (own module, built by `debian/rules`, not shipped as so
 ## Commands
 - Test: `make -C mcpd test` · format: `make -C mcpd fix` · build: `make -C mcpd build`
 - Build package: `dpkg-buildpackage -us -uc -b` (arm64: `-a arm64 -d`)
+- Lint: `fakeroot debian/rules omv_lint_go` (also `omv_lint_php`, `omv_lint_i18n`, `omv_lint_salt`), needs openmediavault-build-tools
 - OMV sources for reference: `/home/vot/git/openmediavault/deb`

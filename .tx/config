@@ -1,0 +1,9 @@
+[main]
+host = https://www.transifex.com
+lang_map = sv: sv_SE, de: de_DE, it: it_IT, ru: ru_RU, uk: uk_UK, da: da_DA, no: no_NO
+
+[o:openmediavault:p:openmediavault:r:openmediavault-mcp]
+file_filter = usr/share/openmediavault/locale/<lang>/openmediavault-mcp.po
+source_file = usr/share/openmediavault/locale/openmediavault-mcp.pot
+source_lang = en
+type = PO

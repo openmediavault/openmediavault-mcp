@@ -1,9 +1,6 @@
 #!/usr/bin/make -f
 
-# Present when the plugin lives in openmediavault/deb/, otherwise skipped.
--include ../openmediavault.mk
-# Without this rule the catch-all rule below would try to build the file.
-../openmediavault.mk: ;
+include $(wildcard /usr/local/share/openmediavault-build-tools/openmediavault.mk)
 
 include /usr/share/dpkg/pkg-info.mk
 
