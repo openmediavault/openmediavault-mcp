@@ -23,6 +23,14 @@ through the model. See [docs/tools.md](docs/tools.md) for all tools.
 
 ## Screenshots
 
+Ask Claude Code for the disks:
+
+![List of disks, asked in Claude Code](./docs/assets/claude_disks.png)
+
+The tools of the server in Claude Code:
+
+![Tools of the omv server in Claude Code](./docs/assets/claude_tools.png)
+
 Ask about the system information:
 
 ![System information of the NAS, asked in Open WebUI](./docs/assets/sysinfo.png)
