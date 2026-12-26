@@ -96,6 +96,9 @@ dpkg-buildpackage -us -uc -b             # amd64 package
 dpkg-buildpackage -us -uc -b -a arm64 -d # cross build (also armhf)
 ```
 
+The `omv_*` targets of `debian/rules`, e.g. `omv_lint_go` and `omv_lint_php`, are provided by
+[openmediavault-build-tools](https://github.com/openmediavault/openmediavault-build-tools).
+
 The repository mirrors the target filesystem like all openmediavault plugins; the Go daemon
 lives in `mcpd/`. See [AGENTS.md](AGENTS.md) and [docs/](docs/): `design.md` (architecture and
 decisions), `tools.md` (how to add a tool), `security.md` (threat model).

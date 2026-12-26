@@ -90,7 +90,7 @@ Naming follows core: daemon `usr/sbin/omv-engined` ↔ `openmediavault-engined.s
 
 ```
 openmediavault-mcp/                       (repo root = plugin root)
-├── AGENTS.md  README.md  LICENSE  .editorconfig  .gitignore
+├── AGENTS.md  README.md  LICENSE  .editorconfig  .gitignore  .github/  .tx/
 ├── docs/                                 design.md, tools.md, security.md   (not packaged)
 ├── debian/
 │   ├── changelog  compat(12)  control  copyright  rules  source/format  .gitignore
@@ -126,29 +126,20 @@ the root mirrors the target filesystem.
 `debian/rules` only maps `DEB_HOST_ARCH` to `GOARCH` (armhf → `arm` + `GOARM=7`, unsupported
 arches fail) and calls `$(MAKE) -C mcpd build|test|clean`. Tests always run natively
 (`env -u GOARCH -u GOARM`), also when cross building. strip/dwz/shlibdeps are skipped (static
-binary, no cross binutils needed). `-include ../openmediavault.mk` plus an empty rule for it makes the
-shared helper targets available when the repo is cloned into `openmediavault/deb/`.
+binary, no cross binutils needed). The shared helper targets are included from
+openmediavault-build-tools, see below.
 
-### Integration with the openmediavault repo (separate repo, always `main`)
-The plugin stays in its own repo (`github.com/openmediavault/openmediavault-mcp`). To build it together
-with the other plugins, use a **nested clone** that the parent repo ignores – no gitlink, no SHA to update:
-```sh
-cd ~/git/openmediavault/deb
-git clone git@github.com:openmediavault/openmediavault-mcp.git openmediavault-mcp
-echo "/deb/openmediavault-mcp/" >> ../.git/info/exclude      # local only; or commit it to ../.gitignore
-cd openmediavault-mcp && git pull                            # = "always main"
-```
-- `deb/Makefile` picks it up (`find . -maxdepth 1 -name 'openmediavault*' -type d`) for `binary`,
-  `omv_build_pot`, `omv_fix_php`; `-include ../openmediavault.mk` resolves.
-- Standalone (outside `deb/`): `-include` silently skips the mk file; `dpkg-buildpackage` still works,
-  only the translation/php-cs-fixer helper targets are missing.
-- Optional convenience: `ln -s ~/git/openmediavault/deb/openmediavault-mcp ~/git/openmediavault-mcp`
-  (symlink *to* the nested clone, never the other way round).
-- Transifex: one-time entry in `deb/.tx/config` (like `openmediavault-usbbackup`, L161–165).
-- Rejected: **submodule** (parent always pins a SHA, even with `branch = main`; `update --remote`
-  leaves the parent dirty until committed), **subtree** (copies + manual pull/commit),
-  **symlink inside `deb/`** (`..` resolves physically ⇒ `../openmediavault.mk` not found;
-  `find -type d` skips symlinks).
+### Shared build tools
+The plugin stays in its own repo (`github.com/openmediavault/openmediavault-mcp`) and is built from there.
+The helper targets (`omv_build_pot`, `omv_fix_go`, `omv_lint_go`, `omv_lint_php`, `omv_tx_*`, …) come from
+[openmediavault-build-tools](https://github.com/openmediavault/openmediavault-build-tools), which is
+installed on the development host with `sudo make install`.
+- Without the build tools `dpkg-buildpackage` still works, only the `omv_*` targets are missing. The
+  `$(wildcard …)` is required: with `-include` the catch-all rule `%: dh $@` would try to build the missing file.
+- `.github/workflows/ci.yaml` calls the shared `package-checks.yaml` workflow and runs the Go tests.
+- Transifex: `.tx/config` in this repo.
+- Rejected: **submodule** in the openmediavault repo (parent always pins a SHA, even with `branch = main`),
+  **subtree** (copies + manual pull/commit).
 
 ## 4. Code design
 
