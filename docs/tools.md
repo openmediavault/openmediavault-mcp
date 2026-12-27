@@ -49,7 +49,7 @@ Read-only:
 | get_log | LogFile.getList | newest first, 1–1000 entries; without `id` the user is asked which log (core logs listed in `system.go`, from `engined/inc/90logfilespec.inc`, there is no RPC to enumerate them) |
 | list_available_updates | Apt.getUpgradedList | |
 | list_plugins | Plugin.getList | all plugins; the LLM filters on `installed` |
-| list_background_jobs / get_job_output | Exec.enumerate / Exec.getOutput | the job name is the status file returned by tools that start a job; `get_job_output` only accepts `/tmp/bgstatus…` names and reads 16 KiB per call (`pos`) |
+| list_background_jobs / get_job_output | Exec.enumerate / Exec.getOutput | the job name is the status file returned by tools that start a job; `get_job_output` only accepts `/tmp/bgstatus…` names and reads 16 KiB per call (`pos`); optional `wait` (0–15 s) polls internally until new output or the end of the job |
 | list_scheduled_tasks | Cron.getList | `type` is required: all four types are requested |
 | list_rsync_jobs | Rsync.getList | |
 | list_disks | DiskMgmt.getList | |

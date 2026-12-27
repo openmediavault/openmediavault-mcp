@@ -99,6 +99,6 @@ func (rpc RPC) Job(service, method string, params any) (any, error) {
 	}
 	return map[string]any{
 		"job":  job,
-		"hint": "The job runs in the background. Call get_job_output with this job until running is false, and wait a few seconds between the calls.",
+		"hint": "The job runs in the background. Call get_job_output with this job and the argument wait=10 until running is false; the call returns as soon as there is new output or the job ends.",
 	}, nil
 }

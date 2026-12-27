@@ -226,7 +226,10 @@ the secret, the form posts it back).
 ### Background jobs
 `Exec.getOutput {filename, pos}` reads `\OMV\Rpc\BgStatusFile($filename)` – arbitrary path, admin-only.
 `RPC.Job` returns this file name to the LLM as job name, so no state is kept (D20). `get_job_output`
-therefore only accepts names matching `^/tmp/bgstatus[A-Za-z0-9]+$`.
+therefore only accepts names matching `^/tmp/bgstatus[A-Za-z0-9]+$`. Its optional `wait` polls
+`Exec.getOutput` with the same `pos` until new output or the end of the job (max 15 s). `Exec.getOutput`
+unlinks the status file once the job ended and all output is read, so a call that returned `running=false`
+must never be repeated.
 
 ### nginx
 - `deb/openmediavault/srv/salt/omv/deploy/nginx/files/site-webgui.j2`: one `server` block for

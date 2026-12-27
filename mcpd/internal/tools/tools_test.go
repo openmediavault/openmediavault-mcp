@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -19,16 +20,23 @@ type rpcCall struct {
 // fakeRPC records the calls and answers with canned JSON.
 type fakeRPC struct {
 	calls   []rpcCall
-	replies map[string]string // "Service.method" -> JSON
-	fail    string            // "Service.method" that returns an error
+	replies map[string]string   // "Service.method" -> JSON
+	next    map[string][]string // "Service.method" -> queued replies, consumed in order
+	fail    string              // "Service.method" that returns an error
 }
 
 func (f *fakeRPC) Call(_ context.Context, service, method string, params, out any) error {
 	f.calls = append(f.calls, rpcCall{service, method, params})
-	if f.fail == service+"."+method {
+	key := service + "." + method
+	if f.fail == key {
 		return errors.New("failed")
 	}
-	reply, ok := f.replies[service+"."+method]
+	if queue := f.next[key]; len(queue) > 0 {
+		reply := queue[0]
+		f.next[key] = queue[1:]
+		return json.Unmarshal([]byte(reply), out)
+	}
+	reply, ok := f.replies[key]
 	if !ok {
 		reply = "null"
 	}
@@ -261,6 +269,70 @@ func TestJobName(t *testing.T) {
 	}
 	if err := run(t, fake, "get_job_output", `{"job":"/tmp/bgstatusAb12Cd"}`); err != nil {
 		t.Error(err)
+	}
+}
+
+func TestJobWait(t *testing.T) {
+	const job = "/tmp/bgstatusAb12Cd"
+	for _, wait := range []string{`-1`, `16`} {
+		if err := run(t, &fakeRPC{}, "get_job_output", `{"job":"`+job+`","wait":`+wait+`}`); err == nil {
+			t.Errorf("wait %s accepted", wait)
+		}
+	}
+
+	// Output arrived or the job ended: return immediately and only once. A
+	// second call after the end would fail, the status file is removed then.
+	for _, reply := range []string{
+		`{"filename":"` + job + `","running":true,"output":"hi","pos":2,"pendingOutput":false}`,
+		`{"filename":"` + job + `","running":false,"output":"","pos":0,"pendingOutput":false}`,
+	} {
+		fake := &fakeRPC{replies: map[string]string{"Exec.getOutput": reply}}
+		if err := run(t, fake, "get_job_output", `{"job":"`+job+`","wait":15}`); err != nil {
+			t.Fatal(err)
+		}
+		if len(fake.calls) != 1 {
+			t.Errorf("%d calls for %s", len(fake.calls), reply)
+		}
+	}
+
+	// Running without output: poll with the same pos until new output arrives.
+	fake := &fakeRPC{next: map[string][]string{"Exec.getOutput": {
+		`{"filename":"` + job + `","running":true,"output":"","pos":3,"pendingOutput":false}`,
+		`{"filename":"` + job + `","running":true,"output":"new","pos":6,"pendingOutput":false}`,
+	}}}
+	result, err := find(t, "get_job_output").run(RPC{ctx: context.Background(), caller: fake},
+		json.RawMessage(`{"job":"`+job+`","pos":3,"wait":5}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(fake.calls) != 2 || result.(jobOutput).Output != "new" {
+		t.Fatalf("unexpected %d calls, result %v", len(fake.calls), result)
+	}
+	for _, call := range fake.calls {
+		params := call.Params.(map[string]any)
+		if params["pos"] != 3 || params["length"] != 16384 {
+			t.Errorf("unexpected params %v", params)
+		}
+	}
+}
+
+func TestJobWaitTimeout(t *testing.T) {
+	defer func(d time.Duration) { jobPollInterval = d }(jobPollInterval)
+	jobPollInterval = 10 * time.Millisecond
+	fake := &fakeRPC{replies: map[string]string{
+		"Exec.getOutput": `{"running":true,"output":"","pos":0,"pendingOutput":false}`,
+	}}
+	start := time.Now()
+	result, err := find(t, "get_job_output").run(RPC{ctx: context.Background(), caller: fake},
+		json.RawMessage(`{"job":"/tmp/bgstatusAb12Cd","wait":1}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if elapsed := time.Since(start); elapsed < time.Second {
+		t.Errorf("waited only %v, want 1s", elapsed)
+	}
+	if len(fake.calls) < 2 || !result.(jobOutput).Running {
+		t.Fatalf("unexpected %d calls, result %v", len(fake.calls), result)
 	}
 }
 

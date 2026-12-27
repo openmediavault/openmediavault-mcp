@@ -84,17 +84,42 @@ var systemTools = []Tool{
 
 	Read("get_job_output",
 		"Get the output of a background job started by another tool, e.g. update_package_index. The result "+
-			"contains running, the output and pos. While running is true or pendingOutput is true, call it "+
-			"again with pos from the previous result to get the rest, and wait a few seconds between the calls. When the job has finished and all its "+
-			"output was read, the job is removed and cannot be read again.",
+			"contains running, the output and pos. Pass wait (e.g. 10) to wait up to that many seconds for new "+
+			"output or the end of the job instead of calling again in a tight loop. While running is true or "+
+			"pendingOutput is true, call it again with pos from the previous result to get the rest. When the "+
+			"job has finished and all its output was read, the job is removed and cannot be read again.",
 		func(rpc RPC, in struct {
-			Job string `json:"job" jsonschema:"The job name returned by the tool that started the job or by list_background_jobs."`
-			Pos int    `json:"pos,omitempty" jsonschema:"The position to continue reading at, the pos of the previous result. Defaults to 0."`
+			Job  string `json:"job" jsonschema:"The job name returned by the tool that started the job or by list_background_jobs."`
+			Pos  int    `json:"pos,omitempty" jsonschema:"The position to continue reading at, the pos of the previous result. Defaults to 0."`
+			Wait int    `json:"wait,omitempty" jsonschema:"Seconds to wait for new output or the end of the job, 0 to 15. Defaults to 0 (return immediately)."`
 		}) (any, error) {
 			if !jobName.MatchString(in.Job) {
 				return nil, fmt.Errorf("invalid job name")
 			}
-			return rpc.Call("Exec", "getOutput", map[string]any{"filename": in.Job, "pos": in.Pos, "length": 16384})
+			wait := time.Duration(in.Wait) * time.Second
+			if in.Wait < 0 || wait > jobMaxWait {
+				return nil, fmt.Errorf("wait must be between 0 and %d seconds", int(jobMaxWait/time.Second))
+			}
+			deadline := time.Now().Add(wait)
+			for {
+				var out jobOutput
+				err := rpc.CallInto("Exec", "getOutput", map[string]any{
+					"filename": in.Job, "pos": in.Pos, "length": 16384,
+				}, &out)
+				if err != nil {
+					return nil, err
+				}
+				// Never call again after running=false: getOutput unlinks the
+				// status file when the job ended and all output was read.
+				if out.Output != "" || !out.Running || !time.Now().Before(deadline) {
+					return out, nil
+				}
+				select {
+				case <-rpc.ctx.Done():
+					return nil, rpc.ctx.Err()
+				case <-time.After(min(jobPollInterval, time.Until(deadline))):
+				}
+			}
 		}),
 
 	Write("update_package_index",
@@ -255,6 +280,20 @@ var logs = []Option{
 // jobName matches the names of background jobs, which are files of the
 // engined, so that get_job_output cannot read any other file.
 var jobName = regexp.MustCompile(`^/tmp/bgstatus[A-Za-z0-9]+$`)
+
+// jobPollInterval is a variable so that tests do not have to wait for real.
+var jobPollInterval = time.Second
+
+const jobMaxWait = 15 * time.Second
+
+// jobOutput is the result of Exec.getOutput.
+type jobOutput struct {
+	Filename      string `json:"filename"`
+	Pos           int    `json:"pos"`
+	Output        string `json:"output"`
+	PendingOutput bool   `json:"pendingOutput"`
+	Running       bool   `json:"running"`
+}
 
 // services are the services whose settings can be changed, with the RPC
 // service, get and set method of their settings.
