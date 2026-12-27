@@ -40,7 +40,7 @@ on their own machine (Claude Code, Claude Desktop, VS Code, Cursor, Open WebUI/m
 | D5 | **Admins only** – tokens are not bound to users, every RPC runs in admin context | Non-admin OMV role can do almost nothing via RPC; MCP is an administration tool. |
 | D6 | **Read-only tokens** | Per-token flag. Limits blast radius of a leaked token. |
 | D7 | **TLS via OMV's nginx** (`location = /mcp` in the existing web UI server block) | Reuses OMV certificate/port, no extra port, no Caddy. |
-| D8 | **HTTPS not enforced** – service page shows a static warning hint only | Keeps get/set RPC trivial. |
+| D8 | **HTTPS not enforced** – service page shows a static info hint only | Keeps get/set RPC trivial. |
 | D9 | **Build on the developer host** (`dpkg-buildpackage`), no CI/pbuilder for now | Dev host has Go ≥ 1.25. Static binary ⇒ host distro irrelevant. No `vendor/` (`go.sum` pins integrity); add it if an offline build is introduced. |
 | D10 | **Plugin lives in this repo** (Go code + `debian/` + OMV files) | – |
 | D11 | Python prototype, Dockerfile, docker-compose, package.json, `.idea/` are **removed** | History stays in git (commit 130e1ba). |
@@ -80,7 +80,7 @@ MCP client (user host)
 ```
 
 ### Repo layout
-Same convention as all plugins in `/home/vot/git/openmediavault/deb/*` (e.g. `openmediavault-usbbackup`):
+Same convention as all plugins in the `deb/` directory of the [openmediavault](https://github.com/openmediavault/openmediavault) repository (e.g. `openmediavault-usbbackup`):
 the repo root mirrors the **target filesystem** (`usr/`, `srv/`), `debian/` next to it.
 Source code that must be built lives in a **component-named directory at the root**, exactly like
 core's `deb/openmediavault/workbench/` (Angular source, built in `override_dh_auto_build`,
@@ -158,7 +158,7 @@ name, a description and a handler `func(rpc RPC, in In) (any, error)`. The input
 from the struct `In` with `github.com/google/jsonschema-go` (`json` tag = name, `omitempty` = optional,
 `jsonschema` tag = description, unknown fields rejected). `RPC` wraps the openmediavault RPC calls of one tool call:
 `Call`, `CallInto`, `Stage` (call + pending changes), `Create` (fields ← options ← forced
-`uuid = NEW_UUID`, then `Stage`), `WithTimeout`. Helpers `call(service, method)` and
+`uuid = NEW_UUID`, then `Stage`), `Defaults`, `Update`, `Job`, `WithTimeout`. Helpers `call(service, method)` and
 `list(service, method)` cover RPCs without arguments.
 
 ```go
@@ -196,7 +196,7 @@ OMV errors become `IsError` results. Extending = add a value to the catalogue fi
 `generateToken`/`setToken` mirrors the existing 2fa-totp pattern (`preEnableByContext` generates
 the secret, the form posts it back).
 
-## 5. OMV internals reference (verified in /home/vot/git/openmediavault, OMV 8.8.1, Debian trixie)
+## 5. OMV internals reference (verified in the [openmediavault](https://github.com/openmediavault/openmediavault) sources, OMV 8.8.1, Debian trixie)
 
 ### engined socket
 - Path `/var/lib/openmediavault/engined.sock`, mode 0770, group `openmediavault-engined`
@@ -250,7 +250,8 @@ must never be repeated.
   nginx does not log the Authorization header by default.
 
 ### Workbench
-- Warning hint: `- type: hint` / `hintType: warning` / `text: _("…")` (2fa-totp uses `info`).
+- Hint on a datatable or form page: `hints:` list with `type: info`, `text: _("…")`, `dismissible: true`
+  and a `stateId` (our settings page). Inside `fields` use `- type: hint` / `hintType: info` (2fa-totp).
 - Secret display: `passwordInput` with `disabled: true`, `hasCopyToClipboardButton: true`
   (2fa-totp `omv-account-tfatotp-enable-form-page.yaml`).
 - Plugin pattern to copy: `deb/openmediavault-filebrowser`.
@@ -274,7 +275,7 @@ Regenerate: `for f in deb/openmediavault/usr/share/openmediavault/engined/rpc/*.
 - RPC `Mcp` see §4. RPC schemas in `datamodels/rpc.mcp.json`.
 - Module `engined/module/mcp.inc`: dirty on `org.openmediavault.conf.service.mcp` only;
   `getStatus()` → `SystemCtl("openmediavault-mcpd")`.
-- Workbench: navigation entry under Services; settings form page (enable + static HTTPS warning hint);
+- Workbench: navigation entry under Services; settings form page (enable + static HTTPS info hint);
   token datatable (name, read-only, created; add, delete); add-token form page
   (`get: generateToken`, `post: setToken`; token field `passwordInput` disabled + copy button,
   field hint "Make sure to copy the token now. ...").
@@ -305,7 +306,7 @@ Regenerate: `for f in deb/openmediavault/usr/share/openmediavault/engined/rpc/*.
 - `debian/rules` → `mcpd/Makefile`, see "Build" in section 3.
 - Build: `dpkg-buildpackage -us -uc -b` and `dpkg-buildpackage -us -uc -b -a arm64 -d`.
 - `debian/control`: `Architecture: any`, `Build-Depends: debhelper (>= 12), gettext, golang-go (>= 2:1.25~)`,
-  `Depends: openmediavault (>= 8.8.1), ${misc:Depends}`, `XB-Plugin-Architecture: amd64, arm64, armhf`.
+  `Depends: openmediavault (>= 8.9.5), ${misc:Depends}`, `XB-Plugin-Architecture: amd64, arm64, armhf`.
 - Release check: `govulncheck ./...`.
 - Acceptance on an OMV 8 VM: MCP Inspector + Claude Code with full and read-only token; revoke token ⇒ 401;
   disable plugin ⇒ `/mcp` 404; secrets redacted (e.g. rsync job with password).

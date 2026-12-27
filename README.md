@@ -1,6 +1,6 @@
 # openmediavault-mcp
 
-An [openmediavault](https://www.openmediavault.org) 8 plugin that exposes an
+An [openmediavault](https://www.openmediavault.org) plugin that exposes an
 [MCP](https://modelcontextprotocol.io) server, so administrators can manage their NAS
 from MCP clients such as Claude Code, Claude Desktop, VS Code, Cursor or Open WebUI.
 
@@ -49,7 +49,7 @@ List the shared folders:
 
 ## Installation
 
-The plugin requires openmediavault 8.9.5 or later on amd64, arm64 or armhf. Build the
+The plugin requires openmediavault 8.9.5 or later. Build the
 package (see [Development](#development)), copy it to your NAS and install it as root:
 
 ```sh
@@ -109,8 +109,9 @@ The `omv_*` targets of `debian/rules`, e.g. `omv_lint_go` and `omv_lint_php`, ar
 [openmediavault-build-tools](https://github.com/openmediavault/openmediavault-build-tools).
 
 The repository mirrors the target filesystem like all openmediavault plugins; the Go daemon
-lives in `mcpd/`. See [AGENTS.md](AGENTS.md) and [docs/](docs/): `design.md` (architecture and
-decisions), `tools.md` (how to add a tool), `security.md` (threat model).
+lives in `mcpd/`. See [CONTRIBUTING.md](CONTRIBUTING.md), [AGENTS.md](AGENTS.md) and [docs/](docs/):
+`design.md` (architecture and decisions), `tools.md` (how to add a tool), `security.md`
+(threat model).
 
 ## SUSE Hack Week
 

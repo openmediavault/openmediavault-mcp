@@ -349,11 +349,11 @@ func TestScheduledTask(t *testing.T) {
 			t.Errorf("%s missing in %s", want, got)
 		}
 	}
-	if err := run(t, fake, "create_scheduled_task", `{"command":"c","username":"root","execution":"exactly","minute":"30","hour":"3","options":{"dayofweek":"1"}}`); err != nil {
+	if err := run(t, fake, "create_scheduled_task", `{"command":"c","username":"root","execution":"exactly","minute":"15,45","hour":"1,2","options":{"dayofweek":"1"}}`); err != nil {
 		t.Fatal(err)
 	}
 	got = lastParams(t, fake, "set")
-	for _, want := range []string{`"minute":["30"]`, `"hour":["3"]`, `"dayofweek":["1"]`, newUUID} {
+	for _, want := range []string{`"minute":["15","45"]`, `"hour":["1","2"]`, `"dayofweek":["1"]`, newUUID} {
 		if !strings.Contains(got, want) {
 			t.Errorf("%s missing in %s", want, got)
 		}

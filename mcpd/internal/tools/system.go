@@ -176,7 +176,7 @@ var systemTools = []Tool{
 			return rpc.Create("Cron", "set", map[string]any{
 				"enable": true, "type": "userdefined", "sendemail": false, "comment": in.Comment,
 				"execution": in.Execution, "username": in.Username, "command": in.Command,
-				"minute": []string{cmp.Or(in.Minute, "0")}, "hour": []string{cmp.Or(in.Hour, "0")},
+				"minute": strings.Split(cmp.Or(in.Minute, "0"), ","), "hour": strings.Split(cmp.Or(in.Hour, "0"), ","),
 				"month": []string{"*"}, "dayofmonth": []string{"*"}, "dayofweek": []string{"*"},
 				"everynminute": false, "everynhour": false, "everyndayofmonth": false,
 			}, cronLists(in.Options))

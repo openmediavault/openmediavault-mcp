@@ -10,7 +10,7 @@ Attackers: anyone on the network, other local processes/users, a leaked token, a
 | Unauthenticated access | Bearer token required on every request; Go listens on 127.0.0.1 only. |
 | Token theft from storage | Only SHA-256 hashes stored (separate datamodel), list RPC never returns hashes, plain token shown once. |
 | Weak tokens | Server-generated 256-bit tokens; RPC schema enforces format. |
-| Token over plain HTTP | Static warning hint (D8); "force SSL only" in OMV covers `/mcp`. |
+| Token over plain HTTP | Static info hint (D8); "force SSL only" in OMV covers `/mcp`. |
 | Token in logs | Go never logs tokens or tool arguments; audit log = token name + tool + ok/error. |
 | Brute force | 256-bit entropy ⇒ no rate limit needed; 401s are in nginx access log (fail2ban possible). |
 | Leaked token | Revocation is immediate (verified live per request); read-only tokens limit impact. |
